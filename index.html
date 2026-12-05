@@ -22,6 +22,7 @@
 </head>
 <body>
 
+    <!-- VISTA: LOGIN -->
     <div id="view-auth" class="view active full-screen-center">
         <div class="auth-container">
             <div class="auth-visual">
@@ -88,6 +89,7 @@
         </div>
     </div>
 
+    <!-- APP SHELL -->
     <div id="app-shell" class="hidden">
         <aside class="sidebar">
             <div class="sidebar-brand">
@@ -133,7 +135,6 @@
                     <p id="header-date" class="text-sm text-muted"></p>
                 </div>
                 <div class="header-actions">
-                    <!-- CAMPANITA CON PANEL DESPLEGABLE -->
                     <div class="notification-wrapper">
                         <button id="notif-btn" class="notification-btn hidden" title="Notificaciones de urgencia">
                             <i data-lucide="bell"></i>
@@ -158,6 +159,7 @@
             </header>
 
             <div class="content-area">
+                <!-- MÉDICO GENERAL - NUEVO TRIAJE -->
                 <section id="view-gp-triage" class="app-view active">
                     <div id="pending-critical-panel" class="pending-critical-panel hidden"></div>
                     <div class="grid-2-cols">
@@ -169,7 +171,7 @@
                                 
                                 <div class="capture-zone mt-4">
                                     <div class="flex gap-2">
-                                        <button type="button" id="btn-open-camera" class="btn-secondary flex-1"><i data-lucide="scan"></i> Escáner Inteligente</button>
+                                        <button type="button" id="btn-open-camera" class="btn-secondary flex-1"><i data-lucide="scan"></i> Escáner Cámara</button>
                                         <button type="button" id="btn-upload-file" class="btn-secondary flex-1"><i data-lucide="upload"></i> Archivo Local</button>
                                     </div>
                                     <input type="file" id="file-input-hidden" accept="image/*" class="hidden">
@@ -227,6 +229,7 @@
                     </div>
                 </section>
 
+                <!-- MÉDICO GENERAL - HISTORIAL -->
                 <section id="view-gp-history" class="app-view hidden">
                     <div class="panel">
                         <h3 class="panel-title mb-4"><i data-lucide="folder-open"></i> Registro de Pacientes y Derivaciones</h3>
@@ -243,6 +246,7 @@
                     </div>
                 </section>
 
+                <!-- NEURÓLOGO (PACS) -->
                 <section id="view-neuro-pacs" class="app-view hidden">
                     <div class="pacs-grid h-full">
                         <aside class="panel p-0 flex-col">
@@ -302,14 +306,12 @@
                                         <h5>Instrucciones Críticas Inmediatas</h5>
                                     </div>
                                     <p class="text-xs text-muted mb-2">Estas instrucciones se enviarán INSTANTÁNEAMENTE al médico general.</p>
-                                    <textarea id="critical-instructions" class="clinical-textarea" style="min-height: 80px;" placeholder="Ej. Iniciar impregnación IV con Fenitoína 15 mg/kg. Preparar traslado en UCI móvil..." disabled></textarea>
+                                    <textarea id="critical-instructions" class="clinical-textarea" style="min-height: 80px;" placeholder="Ej. Iniciar impregnación IV con Fenitoína 15 mg/kg..." disabled></textarea>
                                 </div>
 
-                                <div class="flex gap-2">
-                                    <button id="btn-sign-report" class="btn-primary flex-1" disabled>
-                                        <i data-lucide="pen-tool"></i> Firmar y Devolver al Médico General
-                                    </button>
-                                </div>
+                                <button id="btn-sign-report" class="btn-primary w-full" disabled>
+                                    <i data-lucide="pen-tool"></i> Firmar y Devolver al Médico General
+                                </button>
                                 <button id="btn-send-to-reception" class="btn-secondary w-full mt-2 hidden" disabled>
                                     <i data-lucide="calendar-plus"></i> Enviar a Recepción para Asignar Cita
                                 </button>
@@ -317,50 +319,54 @@
                         </aside>
                     </div>
                 </section>
-
-                <section id="view-patient-result" class="app-view hidden">
-                    <div class="panel max-w-lg mx-auto mt-10">
-                        <div class="flex justify-between items-center border-b pb-4 mb-4">
-                            <h3 class="panel-title border-0 mb-0 pb-0"><i data-lucide="file-text"></i> Expediente Clínico Digital</h3>
-                            <button id="btn-patient-back" class="btn-icon-text text-muted"><i data-lucide="x"></i> Cerrar</button>
-                        </div>
-                        <div id="pr-emergency-box" class="hidden mb-4"></div>
-                        <div class="grid-2-cols gap-4 mb-6">
-                            <div>
-                                <span class="text-xs text-muted block uppercase">Folio RRI</span>
-                                <span id="pr-folio" class="font-mono font-bold text-lg text-accent"></span>
-                            </div>
-                            <div>
-                                <span class="text-xs text-muted block uppercase">Estado</span>
-                                <span id="pr-status"></span>
-                            </div>
-                            <div class="col-span-2">
-                                <span class="text-xs text-muted block uppercase">Paciente</span>
-                                <span id="pr-name" class="font-bold"></span>
-                            </div>
-                        </div>
-                        <div id="pr-admission-box" class="admission-box hidden mb-4"></div>
-                        <div id="pr-cita-pendiente-box" class="cita-pendiente-box hidden mb-4">
-                            <i data-lucide="clock"></i>
-                            <div>
-                                <strong>CITA PENDIENTE DE ASIGNACIÓN</strong>
-                                <p>Su dictamen ya fue emitido. El área de <strong>Recepción y Citas</strong> de Consulta Externa le asignará fecha y hora en un plazo de <strong>1 a 30 días</strong>. Le notificarán por los canales habituales.</p>
-                            </div>
-                        </div>
-                        <div id="pr-appointment-box" class="bg-alt p-4 rounded border hidden mb-4">
-                            <span class="text-xs text-muted block uppercase">Fecha de cita de seguimiento</span>
-                            <span id="pr-appointment" class="font-bold"></span>
-                        </div>
-                        <div id="pr-report-box" class="bg-alt p-4 rounded border hidden">
-                            <h4 class="mb-2 font-bold text-sm uppercase flex items-center gap-2">
-                                <i data-lucide="check-circle"></i> Dictamen de Especialista
-                            </h4>
-                            <p id="pr-report-text" class="text-sm font-mono whitespace-pre-wrap"></p>
-                        </div>
-                    </div>
-                </section>
             </div>
         </main>
+    </div>
+    <!-- FIN APP SHELL -->
+
+    <!-- VISTA: PACIENTE RESULTADO (FUERA DEL APP SHELL) -->
+    <div id="view-patient-result" class="view hidden">
+        <div class="patient-result-container">
+            <div class="panel w-full max-w-lg">
+                <div class="flex justify-between items-center border-b pb-4 mb-4">
+                    <h3 class="panel-title border-0 mb-0 pb-0"><i data-lucide="file-text"></i> Expediente Clínico Digital</h3>
+                    <button id="btn-patient-back" class="btn-icon-text text-muted"><i data-lucide="x"></i> Cerrar</button>
+                </div>
+                <div id="pr-emergency-box" class="hidden mb-4"></div>
+                <div class="grid-2-cols gap-4 mb-6">
+                    <div>
+                        <span class="text-xs text-muted block uppercase">Folio RRI</span>
+                        <span id="pr-folio" class="font-mono font-bold text-lg text-accent"></span>
+                    </div>
+                    <div>
+                        <span class="text-xs text-muted block uppercase">Estado</span>
+                        <span id="pr-status"></span>
+                    </div>
+                    <div class="col-span-2">
+                        <span class="text-xs text-muted block uppercase">Paciente</span>
+                        <span id="pr-name" class="font-bold"></span>
+                    </div>
+                </div>
+                <div id="pr-admission-box" class="admission-box hidden mb-4"></div>
+                <div id="pr-cita-pendiente-box" class="cita-pendiente-box hidden mb-4">
+                    <i data-lucide="clock"></i>
+                    <div>
+                        <strong>CITA PENDIENTE DE ASIGNACIÓN</strong>
+                        <p>Su dictamen ya fue emitido. El área de <strong>Recepción y Citas</strong> de Consulta Externa le asignará fecha y hora en un plazo de <strong>1 a 30 días</strong>. Le notificarán por los canales habituales.</p>
+                    </div>
+                </div>
+                <div id="pr-appointment-box" class="bg-alt p-4 rounded border hidden mb-4">
+                    <span class="text-xs text-muted block uppercase">Fecha de cita de seguimiento</span>
+                    <span id="pr-appointment" class="font-bold"></span>
+                </div>
+                <div id="pr-report-box" class="bg-alt p-4 rounded border hidden">
+                    <h4 class="mb-2 font-bold text-sm uppercase flex items-center gap-2">
+                        <i data-lucide="check-circle"></i> Dictamen de Especialista
+                    </h4>
+                    <p id="pr-report-text" class="text-sm font-mono whitespace-pre-wrap"></p>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script src="app.js"></script>
