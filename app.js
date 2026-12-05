@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     lucide.createIcons();
 
-    const GEMINI_API_KEY = "AQ.Ab8RN6LcwzMRh5eUsadwk0M1_r7uhq2utfueJFT-Yfm9MJUOJQ"; // REEMPLAZAR
+    const GEMINI_API_KEY = "AQ.Ab8RN6J8XncmfVBWZZydyMm6SgNKsSXOWvI0gKQE7QP9YALoDw"; // REEMPLAZAR
     const MODEL_NAME = "gemini-1.5-flash";
     const DB_KEY = 'neurosense_his_db_v2';
     if (!localStorage.getItem(DB_KEY)) localStorage.setItem(DB_KEY, JSON.stringify([]));
@@ -39,17 +39,40 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('header-date').textContent = new Date().toLocaleDateString('es-SV', 
         { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
-    const views = {
-        auth: document.getElementById('view-auth'),
-        gpTriage: document.getElementById('view-gp-triage'),
-        gpHistory: document.getElementById('view-gp-history'),
-        neuroPacs: document.getElementById('view-neuro-pacs'),
-        patient: document.getElementById('view-patient-result')
-    };
-
+    // ==========================================
+    // NAVEGACIÓN (3 zonas: auth / shell / patient)
+    // ==========================================
     function switchView(viewId) {
-        Object.values(views).forEach(v => { v.classList.remove('active'); v.classList.add('hidden'); });
-        views[viewId].classList.remove('hidden'); views[viewId].classList.add('active');
+        const authView = document.getElementById('view-auth');
+        const appShell = document.getElementById('app-shell');
+        const patientView = document.getElementById('view-patient-result');
+        const internalViews = [
+            document.getElementById('view-gp-triage'),
+            document.getElementById('view-gp-history'),
+            document.getElementById('view-neuro-pacs')
+        ];
+
+        // Ocultar todo
+        authView.classList.add('hidden');
+        authView.classList.remove('active');
+        appShell.classList.add('hidden');
+        patientView.classList.add('hidden');
+        patientView.classList.remove('active');
+        internalViews.forEach(v => { v.classList.remove('active'); v.classList.add('hidden'); });
+
+        // Mostrar lo pedido
+        if (viewId === 'auth') {
+            authView.classList.remove('hidden');
+            authView.classList.add('active');
+        } else if (viewId === 'patient') {
+            patientView.classList.remove('hidden');
+            patientView.classList.add('active');
+            lucide.createIcons();
+        } else {
+            appShell.classList.remove('hidden');
+            const target = document.getElementById(`view-${viewId}`);
+            if (target) { target.classList.remove('hidden'); target.classList.add('active'); }
+        }
     }
 
     document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -76,10 +99,6 @@ document.addEventListener('DOMContentLoaded', () => {
         e.preventDefault();
         currentUserRole = document.getElementById('login-role').value;
         const userId = document.getElementById('login-id').value;
-
-        document.getElementById('view-auth').classList.remove('active');
-        document.getElementById('view-auth').classList.add('hidden');
-        document.getElementById('app-shell').classList.remove('hidden');
         document.getElementById('current-user-name').textContent = `Dr. ${userId}`;
         
         if (currentUserRole === 'gp') {
@@ -88,7 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('nav-neuro').classList.add('hidden');
             document.getElementById('header-title').textContent = 'Dashboard de Triaje';
             document.getElementById('notif-btn').classList.remove('hidden');
-            switchView('gpTriage');
+            switchView('gp-triage');
             renderGPHistory();
             updatePendingCriticalPanel();
             startGPPolling();
@@ -98,7 +117,7 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('nav-gp').classList.add('hidden');
             document.getElementById('header-title').textContent = 'Estación PACS Diagnóstica';
             document.getElementById('notif-btn').classList.add('hidden');
-            switchView('neuroPacs');
+            switchView('neuro-pacs');
             loadNeuroWorklist();
             startNeuroPolling();
         }
@@ -111,9 +130,9 @@ document.addEventListener('DOMContentLoaded', () => {
             document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
             target.classList.add('active');
             const view = target.dataset.view;
-            if (view === 'gp-triage') { switchView('gpTriage'); updatePendingCriticalPanel(); }
-            if (view === 'gp-history') { switchView('gpHistory'); renderGPHistory(); }
-            if (view === 'neuro-pacs') { switchView('neuroPacs'); loadNeuroWorklist(); }
+            if (view === 'gp-triage') { switchView('gp-triage'); updatePendingCriticalPanel(); }
+            if (view === 'gp-history') { switchView('gp-history'); renderGPHistory(); }
+            if (view === 'neuro-pacs') { switchView('neuro-pacs'); loadNeuroWorklist(); }
         });
     });
 
@@ -121,7 +140,6 @@ document.addEventListener('DOMContentLoaded', () => {
         stopCamera();
         stopGPPolling();
         stopNeuroPolling();
-        document.getElementById('app-shell').classList.add('hidden');
         document.getElementById('nav-gp').classList.add('hidden');
         document.getElementById('nav-neuro').classList.add('hidden');
         document.getElementById('notif-btn').classList.add('hidden');
@@ -187,7 +205,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
                 const tl = document.querySelector('.nav-item[data-view="gp-triage"]');
                 if (tl) tl.classList.add('active');
-                switchView('gpTriage');
+                switchView('gp-triage');
                 updatePendingCriticalPanel();
             });
             notifList.appendChild(item);
@@ -207,8 +225,9 @@ document.addEventListener('DOMContentLoaded', () => {
     function startNeuroPolling() {
         stopNeuroPolling();
         neuroPollingInterval = setInterval(() => {
-            if (currentUserRole === 'neuro' && views.neuroPacs.classList.contains('active') && activeNeuroCaseIndex === -1) {
-                loadNeuroWorklist();
+            if (currentUserRole === 'neuro' && activeNeuroCaseIndex === -1) {
+                const pacsView = document.getElementById('view-neuro-pacs');
+                if (pacsView && pacsView.classList.contains('active')) loadNeuroWorklist();
             }
         }, 5000);
     }
@@ -289,7 +308,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ==========================================
-    // CÁMARA: CAPTURA DIRECTA (SIN VALIDACIÓN)
+    // CÁMARA: CAPTURA DIRECTA (SIN VALIDACIÓN BLOQUEANTE)
     // ==========================================
     const video = document.getElementById('camera-feed');
     const canvas = document.getElementById('capture-canvas');
@@ -355,7 +374,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ==========================================
-    // SUBIDA DE ARCHIVO: SIN VALIDACIÓN (deja pasar todo)
+    // SUBIDA DE ARCHIVO (SIN VALIDACIÓN BLOQUEANTE)
     // ==========================================
     document.getElementById('btn-upload-file').addEventListener('click', () => document.getElementById('file-input-hidden').click());
     
@@ -375,7 +394,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // ==========================================
-    // ANÁLISIS CON GEMINI (con fallback si rechaza)
+    // ANÁLISIS CON GEMINI (con override si rechaza)
     // ==========================================
     document.getElementById('form-upload-eeg').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -410,7 +429,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     '⚠️ La IA no reconoció la imagen como un EEG.\n\n' +
                     (iaResult.error || 'Motivo no especificado.') + '\n\n' +
                     '¿Deseas forzar el análisis de todos modos?\n\n' +
-                    '(Se generará un triaje con los datos disponibles y el neurólogo hará la validación final)'
+                    '(El neurólogo hará la validación clínica final)'
                 );
                 if (!continuar) {
                     document.getElementById('loading-overlay').classList.add('hidden');
@@ -419,7 +438,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 iaResult.valido = true;
                 iaResult.gravedad = iaResult.gravedad || 'moderado';
-                iaResult.hallazgos = iaResult.hallazgos || ['Análisis forzado por el médico: la IA no reconoció el formato pero se procesó igualmente. Se requiere validación del neurólogo.'];
+                iaResult.hallazgos = iaResult.hallazgos || ['Análisis forzado: la IA no reconoció el formato pero se procesó. Se requiere validación del neurólogo.'];
                 iaResult.recomendacion = iaResult.recomendacion || 'Revisión manual por neurología.';
             }
 
@@ -431,8 +450,7 @@ document.addEventListener('DOMContentLoaded', () => {
             
             const continuar = confirm(
                 '⚠️ Error de conexión con la IA:\n\n' + error.message + '\n\n' +
-                '¿Deseas generar un triaje manual de todos modos?\n\n' +
-                '(El caso se enviará al neurólogo con los datos disponibles)'
+                '¿Deseas generar un triaje manual de todos modos?'
             );
             if (continuar) {
                 renderGPResult({
@@ -685,13 +703,9 @@ PLAN DE TRATAMIENTO:
         saveCases(cases);
         
         let msg = '';
-        if (wasCritical) {
-            msg = 'Dictamen de urgencia firmado. Las instrucciones han sido enviadas INMEDIATAMENTE al médico general.';
-        } else if (cases[activeNeuroCaseIndex].citaAsignada) {
-            msg = 'Dictamen firmado y cita de seguimiento asignada.';
-        } else {
-            msg = 'Dictamen firmado. El caso será enviado a Recepción para asignar cita.';
-        }
+        if (wasCritical) msg = 'Dictamen de urgencia firmado. Las instrucciones han sido enviadas INMEDIATAMENTE al médico general.';
+        else if (cases[activeNeuroCaseIndex].citaAsignada) msg = 'Dictamen firmado y cita de seguimiento asignada.';
+        else msg = 'Dictamen firmado. El caso será enviado a Recepción para asignar cita.';
         alert(msg);
         resetNeuroViewer();
     });
@@ -817,7 +831,6 @@ PLAN DE TRATAMIENTO:
         } else {
             document.getElementById('pr-report-box').classList.add('hidden');
         }
-        lucide.createIcons();
         switchView('patient');
     });
 
