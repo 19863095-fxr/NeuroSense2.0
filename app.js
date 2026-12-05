@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     lucide.createIcons();
 
-    const GEMINI_API_KEY = "AQ.Ab8RN6J8XncmfVBWZZydyMm6SgNKsSXOWvI0gKQE7QP9YALoDw"; // REEMPLAZAR
+    const GEMINI_API_KEY = "AQ.Ab8RN6LcwzMRh5eUsadwk0M1_r7uhq2utfueJFT-Yfm9MJUOJQ"; // REEMPLAZAR
     const MODEL_NAME = "gemini-1.5-flash";
     const DB_KEY = 'neurosense_his_db_v2';
     if (!localStorage.getItem(DB_KEY)) localStorage.setItem(DB_KEY, JSON.stringify([]));
