@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="NeuroSense v2.0.0 - Sistema Nacional de Triaje Neurológico">
+    <title>NeuroSense v2.0.0 | Triaje Clínico MINSAL</title>
+    
+    <script>
+        window.handleLogoError = function(img) {
+            img.style.display = 'none';
+            const fb = img.parentElement.querySelector('.minsal-fallback');
+            if (fb) fb.style.display = 'flex';
+        };
+    </script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+    <div id="view-auth" class="view active full-screen-center">
+        <div class="auth-container">
+            <div class="auth-visual">
+                <img src="https://www.centromedicoescalon.com/wp-content/uploads/2021/09/Neurologia-y-Neurocirugia.webp" alt="Neurólogo analizando escáneres cerebrales">
+                <div class="auth-visual-overlay">
+                    <div class="auth-visual-badge">
+                        <i data-lucide="brain-circuit"></i>
+                        <span>NeuroSense 2.0</span>
+                    </div>
+                    <h2>Triaje neurológico asistido por IA</h2>
+                    <p>Priorización por gravedad clínica y diagnóstico especializado en la nube.</p>
+                </div>
+            </div>
+
+            <div class="auth-form-side">
+                <div class="auth-header">
+                    <div class="logo-wrapper">
+                        <img src="assets/minsal.png" alt="MINSAL" class="minsal-logo-login" onerror="handleLogoError(this)">
+                        <div class="minsal-fallback">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+                                <line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/>
+                            </svg>
+                            <div class="minsal-fallback-text">
+                                <strong>MINSAL</strong>
+                                <small>Ministerio de Salud</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="separator-h"></div>
+                    <h2 class="auth-title">Acceso Clínico</h2>
+                    <p class="text-muted text-sm">Sistema Nacional de Triaje Neurológico</p>
+                </div>
+                
+                <div class="auth-tabs">
+                    <button class="tab-btn active" data-target="login-staff">Personal Médico</button>
+                    <button class="tab-btn" data-target="login-patient">Portal Pacientes</button>
+                </div>
+
+                <div id="login-staff" class="auth-form-container active">
+                    <form id="form-login" class="form-group">
+                        <label>Rol del Sistema</label>
+                        <select id="login-role" required>
+                            <option value="gp">Médico General (Triaje Nivel 1)</option>
+                            <option value="neuro">Neurólogo Especialista (PACS Nivel 3)</option>
+                        </select>
+                        <label class="mt-4">ID de Usuario / JVPM</label>
+                        <input type="text" id="login-id" placeholder="Ej. 14592" autocomplete="username" required>
+                        <button type="submit" class="btn-primary mt-6 w-full">
+                            <i data-lucide="shield-check"></i> Acceder al Sistema
+                        </button>
+                    </form>
+                </div>
+
+                <div id="login-patient" class="auth-form-container hidden">
+                    <form id="form-patient" class="form-group">
+                        <label>Folio de Referencia (RRI)</label>
+                        <input type="text" id="patient-folio" class="font-mono uppercase" placeholder="NS-YYYYMMDD-XXXX" autocomplete="off" required>
+                        <button type="submit" class="btn-secondary mt-6 w-full">
+                            <i data-lucide="search"></i> Consultar Estado
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="app-shell" class="hidden">
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="logo-wrapper sidebar-logo-wrapper">
+                    <img src="assets/minsal.png" alt="MINSAL" class="minsal-logo-sidebar" onerror="handleLogoError(this)">
+                    <div class="minsal-fallback minsal-fallback-sm">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+                            <line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/>
+                        </svg>
+                        <div class="minsal-fallback-text"><strong>MINSAL</strong></div>
+                    </div>
+                </div>
+                <div class="brand-text mt-4">
+                    <div class="brand-lockup">
+                        <i data-lucide="brain-circuit" class="brand-brain"></i>
+                        <h1 class="text-accent font-bold">NeuroSense</h1>
+                    </div>
+                    <span class="text-xs text-muted font-mono">v2.0.0-MVP</span>
+                </div>
+            </div>
+            
+            <nav id="nav-gp" class="sidebar-nav hidden">
+                <span class="nav-label">Módulos Clínicos</span>
+                <a href="#" class="nav-item active" data-view="gp-triage"><i data-lucide="activity"></i> <span>Nuevo Triaje EEG</span></a>
+                <a href="#" class="nav-item" data-view="gp-history"><i data-lucide="users"></i> <span>Mis Pacientes</span></a>
+            </nav>
+
+            <nav id="nav-neuro" class="sidebar-nav hidden">
+                <span class="nav-label">Estación PACS</span>
+                <a href="#" class="nav-item active" data-view="neuro-pacs"><i data-lucide="inbox"></i> <span>Pacientes Referidos</span></a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button id="theme-toggle" class="btn-icon-text w-full mb-2"><i data-lucide="moon"></i> <span>Modo Oscuro</span></button>
+                <button id="logout-btn" class="btn-icon-text danger w-full"><i data-lucide="log-out"></i> <span>Cerrar Sesión</span></button>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="top-header">
+                <div>
+                    <h2 id="header-title">Panel de Control</h2>
+                    <p id="header-date" class="text-sm text-muted"></p>
+                </div>
+                <div class="header-actions">
+                    <!-- CAMPANITA CON PANEL DESPLEGABLE -->
+                    <div class="notification-wrapper">
+                        <button id="notif-btn" class="notification-btn hidden" title="Notificaciones de urgencia">
+                            <i data-lucide="bell"></i>
+                            <span id="notif-badge" class="notif-badge hidden">0</span>
+                        </button>
+                        <div id="notif-dropdown" class="notif-dropdown hidden">
+                            <div class="notif-dropdown-header">
+                                <strong>Alertas de Urgencia</strong>
+                                <button id="notif-close" class="notif-close-btn"><i data-lucide="x"></i></button>
+                            </div>
+                            <div id="notif-list" class="notif-list"></div>
+                        </div>
+                    </div>
+                    <div class="user-profile">
+                        <div class="avatar"><i data-lucide="user"></i></div>
+                        <div>
+                            <div id="current-user-name" class="font-bold text-sm">Dr. Usuario</div>
+                            <div id="current-user-role" class="text-xs text-muted">Rol</div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="content-area">
+                <section id="view-gp-triage" class="app-view active">
+                    <div id="pending-critical-panel" class="pending-critical-panel hidden"></div>
+                    <div class="grid-2-cols">
+                        <div class="panel">
+                            <h3 class="panel-title"><i data-lucide="camera"></i> Ingreso de Trazado EEG</h3>
+                            <form id="form-upload-eeg" class="form-group mt-4">
+                                <label>Nombre Completo del Paciente</label>
+                                <input type="text" id="gp-patient-name" placeholder="Apellidos, Nombres" autocomplete="name" required>
+                                
+                                <div class="capture-zone mt-4">
+                                    <div class="flex gap-2">
+                                        <button type="button" id="btn-open-camera" class="btn-secondary flex-1"><i data-lucide="scan"></i> Escáner Inteligente</button>
+                                        <button type="button" id="btn-upload-file" class="btn-secondary flex-1"><i data-lucide="upload"></i> Archivo Local</button>
+                                    </div>
+                                    <input type="file" id="file-input-hidden" accept="image/*" class="hidden">
+                                </div>
+
+                                <div id="scanner-container" class="scanner-box hidden mt-4">
+                                    <video id="camera-feed" autoplay playsinline muted></video>
+                                    <div id="scanner-laser" class="laser"></div>
+                                    <div class="scanner-ui">
+                                        <div class="corner top-left"></div><div class="corner top-right"></div>
+                                        <div class="corner bottom-left"></div><div class="corner bottom-right"></div>
+                                    </div>
+                                    <div class="scanner-status-bar">
+                                        <span id="scanner-status-text"><i data-lucide="loader-2" class="spin"></i> Iniciando escáner...</span>
+                                        <button type="button" id="btn-cancel-scan" class="btn-cancel-scan"><i data-lucide="x"></i> Cancelar</button>
+                                    </div>
+                                    <canvas id="capture-canvas" class="hidden"></canvas>
+                                </div>
+
+                                <div id="preview-container" class="preview-box hidden mt-4">
+                                    <img id="image-preview" src="" alt="Vista previa del trazado EEG">
+                                </div>
+
+                                <button type="submit" id="btn-analyze" class="btn-primary w-full mt-6" disabled>
+                                    <i data-lucide="brain"></i> Ejecutar Análisis IA
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="panel relative flex-col">
+                            <h3 class="panel-title"><i data-lucide="cpu"></i> Telemetría de la IA</h3>
+                            
+                            <div id="loading-overlay" class="overlay hidden">
+                                <i data-lucide="loader-2" class="spin icon-xl text-accent"></i>
+                                <p class="mt-4 font-mono text-sm text-accent">Procesando imagen con Gemini...</p>
+                            </div>
+                            
+                            <div id="gp-result-empty" class="empty-state">
+                                <i data-lucide="activity"></i>
+                                <p>Esperando captura de trazado para su análisis</p>
+                            </div>
+
+                            <div id="gp-result-content" class="hidden flex-1 flex-col mt-4">
+                                <div id="triage-status-box" class="mb-4 p-4 border rounded text-center font-bold font-mono text-lg"></div>
+                                <h4 class="text-sm font-bold text-muted mb-2 uppercase tracking-wide">Hallazgos Neurológicos:</h4>
+                                <ul id="gp-findings-list" class="font-mono text-sm pl-4 mb-4 data-list"></ul>
+                                <h4 class="text-sm font-bold text-muted mb-2 uppercase tracking-wide">Conducta Sugerida:</h4>
+                                <p id="gp-recommendation" class="text-sm mb-6"></p>
+                                <div style="flex:1"></div>
+                                <button id="btn-generate-rri" class="btn-primary w-full">
+                                    <i data-lucide="send-to-back"></i> Generar Referencia (RRI) y Enviar a Neurología
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="view-gp-history" class="app-view hidden">
+                    <div class="panel">
+                        <h3 class="panel-title mb-4"><i data-lucide="folder-open"></i> Registro de Pacientes y Derivaciones</h3>
+                        <div class="table-container">
+                            <table class="clinical-table w-full text-sm">
+                                <thead>
+                                    <tr>
+                                        <th>Fecha</th><th>Folio RRI</th><th>Paciente</th><th>Triaje IA</th><th>Estado Interconsulta</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="gp-patients-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="view-neuro-pacs" class="app-view hidden">
+                    <div class="pacs-grid h-full">
+                        <aside class="panel p-0 flex-col">
+                            <div class="panel-header"><h4>Pacientes Referidos</h4></div>
+                            <div id="neuro-inbox" class="scrollable"></div>
+                        </aside>
+                        
+                        <section class="panel p-0 flex-col bg-darker">
+                            <div class="panel-header flex justify-between">
+                                <h4>Visor Analítico</h4>
+                                <span id="v-folio" class="font-mono text-accent font-bold">---</span>
+                            </div>
+                            <div id="neuro-empty-viewer" class="empty-state">
+                                <i data-lucide="mouse-pointer-click"></i>
+                                <p>Seleccione un caso de la bandeja para visualizar</p>
+                            </div>
+                            <div id="neuro-active-viewer" class="hidden flex-col h-full">
+                                <div class="image-viewer flex-1 relative">
+                                    <img id="v-image" src="" alt="Trazado EEG del paciente" loading="lazy">
+                                </div>
+                                <div class="ai-summary p-4 border-t">
+                                    <h5 class="text-xs text-muted uppercase mb-2">Pre-diagnóstico IA:</h5>
+                                    <div id="v-severity-badge" class="mb-2 inline-block"></div>
+                                    <p id="v-ai-findings" class="font-mono text-xs"></p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <aside class="panel p-0 flex-col">
+                            <div class="panel-header"><h4>Dictamen Oficial</h4></div>
+                            <div class="p-4 flex-col flex-1" style="overflow-y: auto;">
+                                <div id="neuro-emergency-banner" class="emergency-banner hidden mb-4">
+                                    <i data-lucide="alert-triangle"></i>
+                                    <div>
+                                        <strong>PACIENTE EN ESTADO CRÍTICO</strong>
+                                        <p class="text-xs">El médico general está con el paciente. Su dictamen es requerido de inmediato.</p>
+                                    </div>
+                                </div>
+                                <div class="patient-demographics mb-4 text-sm">
+                                    <div><span class="text-muted">Paciente: </span><strong id="v-name">---</strong></div>
+                                </div>
+                                <div id="ai-draft-indicator" class="ai-draft-indicator hidden mb-2">
+                                    <i data-lucide="sparkles"></i>
+                                    <span>Borrador generado por IA — Revise, corrija y firme</span>
+                                </div>
+                                <textarea id="neuro-report" class="clinical-textarea mb-4 font-mono text-sm" style="min-height: 160px;" placeholder="Redacte el informe neurológico institucional..." disabled></textarea>
+                                
+                                <div class="form-group mb-4">
+                                    <label for="neuro-appointment-date">Fecha de cita de seguimiento (opcional)</label>
+                                    <input type="date" id="neuro-appointment-date">
+                                    <p class="text-xs text-muted mt-1">Si no asigna fecha, recepción la programará según disponibilidad.</p>
+                                </div>
+
+                                <div id="critical-instructions-panel" class="critical-instructions-panel hidden mb-4">
+                                    <div class="critical-instructions-header">
+                                        <i data-lucide="zap"></i>
+                                        <h5>Instrucciones Críticas Inmediatas</h5>
+                                    </div>
+                                    <p class="text-xs text-muted mb-2">Estas instrucciones se enviarán INSTANTÁNEAMENTE al médico general.</p>
+                                    <textarea id="critical-instructions" class="clinical-textarea" style="min-height: 80px;" placeholder="Ej. Iniciar impregnación IV con Fenitoína 15 mg/kg. Preparar traslado en UCI móvil..." disabled></textarea>
+                                </div>
+
+                                <div class="flex gap-2">
+                                    <button id="btn-sign-report" class="btn-primary flex-1" disabled>
+                                        <i data-lucide="pen-tool"></i> Firmar y Devolver al Médico General
+                                    </button>
+                                </div>
+                                <button id="btn-send-to-reception" class="btn-secondary w-full mt-2 hidden" disabled>
+                                    <i data-lucide="calendar-plus"></i> Enviar a Recepción para Asignar Cita
+                                </button>
+                            </div>
+                        </aside>
+                    </div>
+                </section>
+
+                <section id="view-patient-result" class="app-view hidden">
+                    <div class="panel max-w-lg mx-auto mt-10">
+                        <div class="flex justify-between items-center border-b pb-4 mb-4">
+                            <h3 class="panel-title border-0 mb-0 pb-0"><i data-lucide="file-text"></i> Expediente Clínico Digital</h3>
+                            <button id="btn-patient-back" class="btn-icon-text text-muted"><i data-lucide="x"></i> Cerrar</button>
+                        </div>
+                        <div id="pr-emergency-box" class="hidden mb-4"></div>
+                        <div class="grid-2-cols gap-4 mb-6">
+                            <div>
+                                <span class="text-xs text-muted block uppercase">Folio RRI</span>
+                                <span id="pr-folio" class="font-mono font-bold text-lg text-accent"></span>
+                            </div>
+                            <div>
+                                <span class="text-xs text-muted block uppercase">Estado</span>
+                                <span id="pr-status"></span>
+                            </div>
+                            <div class="col-span-2">
+                                <span class="text-xs text-muted block uppercase">Paciente</span>
+                                <span id="pr-name" class="font-bold"></span>
+                            </div>
+                        </div>
+                        <div id="pr-admission-box" class="admission-box hidden mb-4"></div>
+                        <div id="pr-cita-pendiente-box" class="cita-pendiente-box hidden mb-4">
+                            <i data-lucide="clock"></i>
+                            <div>
+                                <strong>CITA PENDIENTE DE ASIGNACIÓN</strong>
+                                <p>Su dictamen ya fue emitido. El área de <strong>Recepción y Citas</strong> de Consulta Externa le asignará fecha y hora en un plazo de <strong>1 a 30 días</strong>. Le notificarán por los canales habituales.</p>
+                            </div>
+                        </div>
+                        <div id="pr-appointment-box" class="bg-alt p-4 rounded border hidden mb-4">
+                            <span class="text-xs text-muted block uppercase">Fecha de cita de seguimiento</span>
+                            <span id="pr-appointment" class="font-bold"></span>
+                        </div>
+                        <div id="pr-report-box" class="bg-alt p-4 rounded border hidden">
+                            <h4 class="mb-2 font-bold text-sm uppercase flex items-center gap-2">
+                                <i data-lucide="check-circle"></i> Dictamen de Especialista
+                            </h4>
+                            <p id="pr-report-text" class="text-sm font-mono whitespace-pre-wrap"></p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
