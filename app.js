@@ -37,7 +37,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let isScanning = false;
     let isValidating = false;
     let scanAttempts = 0;
-    const MAX_SCAN_ATTEMPTS = 10;
+    const MAX_SCAN_ATTEMPTS = 15;
     let gpPollingInterval = null;
     let neuroPollingInterval = null;
 
@@ -173,7 +173,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function buildNotificationList() {
         const cases = getCases();
-        // Notificaciones: críticos pendientes O dictámenes de urgencia no vistos
         const alerts = cases.filter(c => c.severity === 'CRITICO' && (c.status === 'Pendiente Revisión' || (c.status === 'Dictaminado' && !c.responseViewed)));
         
         notifList.innerHTML = '';
@@ -191,11 +190,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     <strong>${c.patient}</strong>
                     <span>${c.id}</span>
                 </div>
-                <p>${isPending ? '🔴 Caso crítico en espera de dictamen. El neurólogo debe intervenir.' : '✅ Dictamen de urgencia emitido. Ejecute las instrucciones.'}</p>
+                <p>${isPending ? '🔴 Caso crítico en espera de dictamen.' : '✅ Dictamen de urgencia emitido. Ejecute las instrucciones.'}</p>
             `;
             item.addEventListener('click', () => {
                 notifDropdown.classList.add('hidden');
-                // Navegar al panel de triaje para ver el detalle
                 document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
                 const tl = document.querySelector('.nav-item[data-view="gp-triage"]');
                 if (tl) tl.classList.add('active');
@@ -243,9 +241,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // ==========================================
-    // PANEL DE CRÍTICOS EN GP
-    // ==========================================
     function updatePendingCriticalPanel() {
         const panel = document.getElementById('pending-critical-panel');
         if (!panel) return;
@@ -296,7 +291,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div>
                         <strong>CASO CRÍTICO EN ESPERA DE DICTAMEN</strong>
                         <p class="text-sm mt-1">Folio <span class="font-mono">${c.id}</span> — Paciente: <strong>${c.patient}</strong></p>
-                        <p class="text-xs mt-1">El neurólogo ha sido alertado con prioridad MÁXIMA. Permanezca con el paciente y monitoree esta pantalla. El especialista le ordenará el tratamiento de rescate en segundos.</p>
+                        <p class="text-xs mt-1">El neurólogo ha sido alertado con prioridad MÁXIMA. Permanezca con el paciente y monitoree esta pantalla.</p>
                     </div>
                 </div>
             `;
@@ -349,7 +344,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function attemptSmartCapture() {
         if (!isScanning || isValidating || !video.videoWidth) return;
-        if (scanAttempts >= MAX_SCAN_ATTEMPTS) { stopSmartScan(true); return; }
+        
+        // Si llegamos al máximo, ofrecer la última imagen capturada
+        if (scanAttempts >= MAX_SCAN_ATTEMPTS) {
+            offerLastFrameFallback();
+            return;
+        }
+        
         scanAttempts++;
         updateScannerStatus(`Buscando trazado EEG... (intento ${scanAttempts}/${MAX_SCAN_ATTEMPTS})`);
 
@@ -357,14 +358,46 @@ document.addEventListener('DOMContentLoaded', () => {
         const ctx = canvas.getContext('2d');
         canvas.width = 800; canvas.height = 600;
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        const base64 = canvas.toDataURL('image/jpeg', 0.8);
+        const base64 = canvas.toDataURL('image/jpeg', 0.85);
 
         const valid = await validateEEGWithGemini(base64);
         isValidating = false;
         if (!isScanning) return;
 
-        if (valid) acceptScannedImage(base64);
-        else updateScannerStatus(`Buscando trazado EEG... (intento ${scanAttempts}/${MAX_SCAN_ATTEMPTS})`);
+        if (valid === true) {
+            acceptScannedImage(base64);
+        } else if (valid === null) {
+            updateScannerStatus(`API no responde, reintentando... (${scanAttempts}/${MAX_SCAN_ATTEMPTS})`);
+        } else {
+            updateScannerStatus(`Buscando trazado EEG... (intento ${scanAttempts}/${MAX_SCAN_ATTEMPTS})`);
+        }
+    }
+
+    function offerLastFrameFallback() {
+        // Capturar último frame
+        const ctx = canvas.getContext('2d');
+        canvas.width = 800; canvas.height = 600;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const lastBase64 = canvas.toDataURL('image/jpeg', 0.85);
+        
+        stopSmartScan();
+        
+        const usar = confirm(
+            `No se confirmó un EEG tras ${MAX_SCAN_ATTEMPTS} intentos.\n\n` +
+            'Posibles causas:\n' +
+            '• Poca iluminación o imagen borrosa\n' +
+            '• El modelo de IA no reconoce este formato\n' +
+            '• La imagen tiene marcas de agua o UI\n\n' +
+            '¿Deseas usar la última imagen capturada de todos modos?\n\n' +
+            '(El neurólogo siempre hará la validación clínica final)'
+        );
+        
+        if (usar) {
+            currentBase64Image = lastBase64;
+            document.getElementById('image-preview').src = lastBase64;
+            document.getElementById('preview-container').classList.remove('hidden');
+            document.getElementById('btn-analyze').disabled = false;
+        }
     }
 
     function acceptScannedImage(base64) {
@@ -384,7 +417,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (scanInterval) clearInterval(scanInterval); scanInterval = null;
         stopCamera();
         document.getElementById('scanner-container').classList.add('hidden');
-        if (showError) alert('No se detectó un trazado EEG claro. Intenta con mejor iluminación o sube un archivo local.');
+        if (showError) alert('No se detectó un trazado EEG claro.');
     }
 
     function stopCamera() {
@@ -397,10 +430,35 @@ document.addEventListener('DOMContentLoaded', () => {
         lucide.createIcons();
     }
 
+    // ==========================================
+    // VALIDACIÓN CON GEMINI (PROMPT PERMISIVO)
+    // ==========================================
+    // Retorna: true (es EEG), false (no es EEG), null (no se pudo determinar / error API)
     async function validateEEGWithGemini(base64) {
         try {
             const base64Data = base64.split(',')[1];
-            const prompt = `Analiza esta imagen. Responde ÚNICAMENTE con un objeto JSON válido, sin markdown ni texto adicional, con la estructura: {"valido": true} si la imagen muestra claramente un trazado de electroencefalograma (EEG) médico legible o un estudio neurofisiológico, o {"valido": false} en caso contrario (paisajes, personas, documentos, radiografías de tórax, etc.). No incluyas ningún otro texto.`;
+            const prompt = `Eres un asistente de triaje médico. Tu tarea es decidir si la imagen adjunta es un estudio neurofisiológico o una imagen médica cerebral.
+
+ACEPTA como válido ({"valido": true}) si la imagen contiene CUALQUIERA de estos elementos:
+- Trazados de ondas cerebrales (líneas onduladas, picos, actividad eléctrica) típicos de un EEG.
+- Capturas de pantalla de software de EEG (con canales como Fp1, Fp2, C3, C4, O1, O2, montajes, escalas de tiempo).
+- Fotografías de impresiones de EEG, incluso si están arrugadas, con poco contraste, tomadas con celular, con marca de agua o con UI de software.
+- Imágenes de escáner cerebral (TAC, RM, PET) con cortes axiales, sagitales o coronales.
+- Cualquier imagen que muestre claramente actividad cerebral, ondas o gráficos neurofisiológicos.
+- Mapas de calor cerebrales o topografías EEG.
+
+RECHAZA como inválido ({"valido": false}) SOLO si es EVIDENTE que NO es un estudio médico:
+- Paisajes, comida, animales, objetos cotidianos, memes.
+- Selfies o retratos de personas (a menos que sostengan un EEG visible).
+- Documentos de texto sin gráficos, capturas de chats, redes sociales.
+- Radiografías de tórax, huesos o imágenes no cerebrales.
+- Capturas de pantalla de interfaces no médicas.
+
+REGLA DE ORO: si tienes duda, ACEPTA ({"valido": true}). Es mejor permitir que un médico analice una imagen dudosa que bloquear un estudio real de un paciente.
+
+Responde ÚNICAMENTE con un objeto JSON válido, sin markdown ni texto adicional:
+{"valido": true} o {"valido": false}`;
+
             const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${GEMINI_API_KEY}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -409,33 +467,74 @@ document.addEventListener('DOMContentLoaded', () => {
                     generationConfig: { response_mime_type: "application/json" }
                 })
             });
+            
+            if (!response.ok) {
+                console.warn('Validación: HTTP', response.status);
+                return null;
+            }
+            
             const data = await response.json();
-            if (data.error || !data.candidates?.[0]?.content?.parts?.[0]?.text) return false;
+            if (data.error) {
+                console.warn('Validación: API error', data.error.message);
+                return null;
+            }
+            if (!data.candidates?.[0]?.content?.parts?.[0]?.text) return null;
+            
             const clean = data.candidates[0].content.parts[0].text.replace(/```json/g, '').replace(/```/g, '').trim();
-            return JSON.parse(clean).valido === true;
-        } catch (e) { return false; }
+            const parsed = JSON.parse(clean);
+            return parsed.valido === true;
+        } catch (e) {
+            console.warn('Validación: exception', e);
+            return null;
+        }
     }
 
     document.getElementById('btn-open-camera').addEventListener('click', startSmartScan);
     document.getElementById('btn-cancel-scan').addEventListener('click', () => stopSmartScan());
     document.getElementById('btn-upload-file').addEventListener('click', () => document.getElementById('file-input-hidden').click());
     
+    // CARGA DE ARCHIVO: Preview optimista + validación en segundo plano con override
     document.getElementById('file-input-hidden').addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (!file) return;
         if (!file.type.startsWith('image/')) return alert('Seleccione una imagen válida.');
+        
         const reader = new FileReader();
         reader.onload = async (ev) => {
             const base64 = ev.target.result;
+            
+            // 1. Mostrar preview INMEDIATAMENTE (optimista)
+            currentBase64Image = base64;
+            document.getElementById('image-preview').src = base64;
+            document.getElementById('preview-container').classList.remove('hidden');
+            document.getElementById('btn-analyze').disabled = false;
+            
+            // 2. Validar en segundo plano (no bloquea)
             const valid = await validateEEGWithGemini(base64);
-            if (valid) {
-                currentBase64Image = base64;
-                document.getElementById('image-preview').src = base64;
-                document.getElementById('preview-container').classList.remove('hidden');
-                document.getElementById('btn-analyze').disabled = false;
-            } else {
-                alert('La imagen seleccionada no parece ser un trazado EEG válido.');
+            
+            if (valid === false) {
+                // La IA dice que no es EEG, pero permitimos override
+                const continuar = confirm(
+                    '⚠️ La IA no pudo confirmar que esta imagen sea un EEG.\n\n' +
+                    'Esto puede ocurrir con:\n' +
+                    '• Fotos de baja calidad o con poco contraste\n' +
+                    '• Capturas de pantalla con UI de software\n' +
+                    '• Imágenes con marcas de agua o compresión\n' +
+                    '• Formatos de EEG poco comunes\n\n' +
+                    '¿Deseas continuar de todos modos y enviarla al análisis?\n\n' +
+                    '(El neurólogo siempre hará la validación clínica final)'
+                );
+                if (!continuar) {
+                    currentBase64Image = null;
+                    document.getElementById('preview-container').classList.add('hidden');
+                    document.getElementById('btn-analyze').disabled = true;
+                    document.getElementById('file-input-hidden').value = '';
+                }
+            } else if (valid === null) {
+                // API falló, asumimos válido (optimista)
+                console.warn('Validación no disponible, se asume válida para no bloquear al usuario.');
             }
+            // Si valid === true, todo bien, no hacer nada
         };
         reader.readAsDataURL(file);
     });
@@ -470,10 +569,23 @@ document.addEventListener('DOMContentLoaded', () => {
             const iaResult = JSON.parse(cleanJson);
 
             if (!iaResult.valido) {
-                alert("Alerta del Sistema:\n" + (iaResult.error || "La imagen no parece ser un EEG válido."));
-                document.getElementById('loading-overlay').classList.add('hidden');
-                document.getElementById('btn-analyze').disabled = false;
-                return;
+                // Análisis rechazó la imagen, pero permitimos override
+                const continuar = confirm(
+                    '⚠️ El análisis IA no reconoció la imagen como un EEG.\n\n' +
+                    (iaResult.error || 'Motivo no especificado.') + '\n\n' +
+                    '¿Deseas forzar el análisis de todos modos?\n\n' +
+                    '(Esto generará un triaje con la información disponible)'
+                );
+                if (!continuar) {
+                    document.getElementById('loading-overlay').classList.add('hidden');
+                    document.getElementById('btn-analyze').disabled = false;
+                    return;
+                }
+                // Forzar resultado genérico para que el médico tenga algo
+                iaResult.valido = true;
+                iaResult.gravedad = iaResult.gravedad || 'moderado';
+                iaResult.hallazgos = iaResult.hallazgos || ['Análisis forzado por el usuario: la IA no reconoció el formato pero se procesó igualmente.'];
+                iaResult.recomendacion = iaResult.recomendacion || 'Revisión manual por el neurólogo recomendada.';
             }
 
             renderGPResult(iaResult, patientName);
@@ -549,7 +661,7 @@ PLAN DE TRATAMIENTO:
         if (isCritical) {
             alert(`Folio RRI Generado: ${folio}\n\n🔴 PROTOCOLO DE URGENCIA ACTIVADO\n\nEl neurólogo ha sido alertado con prioridad MÁXIMA. Permanezca con el paciente y monitoree el panel de dictámenes.`);
         } else {
-            alert(`Folio RRI Generado: ${folio}\n\nSu interconsulta ha sido empaquetada y enviada a la nube. El neurólogo la revisará en su PACS.\n\nEl paciente ya NO necesita viajar al hospital central para su lectura.`);
+            alert(`Folio RRI Generado: ${folio}\n\nSu interconsulta ha sido empaquetada y enviada a la nube.\n\nEl paciente ya NO necesita viajar al hospital central para su lectura.`);
         }
 
         document.getElementById('form-upload-eeg').reset();
@@ -697,7 +809,6 @@ PLAN DE TRATAMIENTO:
         btnSign.disabled = false;
         btnSign.classList.remove('hidden');
 
-        // Botón de derivar a recepción: solo si NO es crítico (el crítico se resuelve con dictamen inmediato)
         const btnReception = document.getElementById('btn-send-to-reception');
         if (!isCritical) {
             btnReception.classList.remove('hidden');
@@ -722,9 +833,8 @@ PLAN DE TRATAMIENTO:
         
         if (wasCritical) {
             cases[activeNeuroCaseIndex].criticalInstructions = document.getElementById('critical-instructions').value || '';
-            cases[activeNeuroCaseIndex].citaAsignada = false; // Crítico: ingreso directo, no requiere cita ambulatoria
+            cases[activeNeuroCaseIndex].citaAsignada = false;
         } else {
-            // Si el neurólogo puso fecha, la cita queda asignada; si no, queda pendiente para recepción
             cases[activeNeuroCaseIndex].citaAsignada = !!cases[activeNeuroCaseIndex].appointmentDate;
         }
         saveCases(cases);
@@ -742,16 +852,15 @@ PLAN DE TRATAMIENTO:
         resetNeuroViewer();
     });
 
-    // BOTÓN: DERIVAR A RECEPCIÓN
     document.getElementById('btn-send-to-reception').addEventListener('click', () => {
         if (activeNeuroCaseIndex === -1) return;
         const cases = getCases();
         const c = cases[activeNeuroCaseIndex];
-        if (c.severity === 'CRITICO') return; // No aplica para críticos
+        if (c.severity === 'CRITICO') return;
 
         cases[activeNeuroCaseIndex].status = 'Dictaminado';
         cases[activeNeuroCaseIndex].finalReport = document.getElementById('neuro-report').value;
-        cases[activeNeuroCaseIndex].appointmentDate = null; // Sin fecha, recepción la asignará
+        cases[activeNeuroCaseIndex].appointmentDate = null;
         cases[activeNeuroCaseIndex].citaAsignada = false;
         cases[activeNeuroCaseIndex].derivadoRecepcion = true;
         saveCases(cases);
@@ -804,7 +913,6 @@ PLAN DE TRATAMIENTO:
         stEl.textContent = statusText;
         stEl.className = `status-badge ${statusClass}`;
 
-        // Emergencia
         const emergencyBox = document.getElementById('pr-emergency-box');
         if (c.severity === 'CRITICO') {
             emergencyBox.classList.remove('hidden');
@@ -836,7 +944,6 @@ PLAN DE TRATAMIENTO:
             emergencyBox.innerHTML = '';
         }
 
-        // Ingreso directo UCI (solo críticos dictaminados)
         const admissionBox = document.getElementById('pr-admission-box');
         if (c.severity === 'CRITICO' && c.status === 'Dictaminado') {
             admissionBox.classList.remove('hidden');
@@ -854,7 +961,6 @@ PLAN DE TRATAMIENTO:
             admissionBox.innerHTML = '';
         }
 
-        // Cita pendiente de asignación (no críticos, dictaminados sin fecha)
         const citaPendienteBox = document.getElementById('pr-cita-pendiente-box');
         if (c.status === 'Dictaminado' && !c.citaAsignada && c.severity !== 'CRITICO') {
             citaPendienteBox.classList.remove('hidden');
@@ -862,7 +968,6 @@ PLAN DE TRATAMIENTO:
             citaPendienteBox.classList.add('hidden');
         }
 
-        // Cita asignada
         const apptBox = document.getElementById('pr-appointment-box');
         if (c.status === 'Dictaminado' && c.appointmentDate) {
             apptBox.classList.remove('hidden');
@@ -871,7 +976,6 @@ PLAN DE TRATAMIENTO:
             apptBox.classList.add('hidden');
         }
 
-        // Informe final
         if (c.status === 'Dictaminado') {
             document.getElementById('pr-report-box').classList.remove('hidden');
             document.getElementById('pr-report-text').textContent = c.finalReport;
@@ -887,14 +991,22 @@ PLAN DE TRATAMIENTO:
     });
 
     // ==========================================
-    // PROMPT DE SISTEMA
+    // PROMPT DE SISTEMA (PERMISIVO)
     // ==========================================
     function getSystemPrompt() {
         return "Eres NeuroSense-IA, un asistente clínico HealthTech experto en neurofisiología, implementado en un PACS del sistema de salud pública. " +
-            "Tu única tarea es analizar imágenes de trazados de Electroencefalogramas (EEG) y clasificar el riesgo clínico para priorización de interconsultas médicas.\n\n" +
-            "REGLAS DE SEGURIDAD ESTRICTAS:\n" +
-            "1. Si la imagen NO muestra un trazado EEG médico (electroencefalograma), un escáner cerebral anatómico evidente o gráficos neurofisiológicos, DEBES rechazarla de inmediato devolviendo valido: false. No intentes analizar paisajes, personas, radiografías de tórax, fotos de documentos, etc.\n" +
-            "2. Tu respuesta DEBE ser ÚNICA y EXCLUSIVAMENTE un objeto JSON válido, sin delimitadores markdown, sin texto adicional, sin saludos.\n\n" +
+            "Tu tarea es analizar imágenes de trazados de Electroencefalogramas (EEG) y clasificar el riesgo clínico para priorización de interconsultas médicas.\n\n" +
+            "CRITERIOS DE ACEPTACIÓN (sé PERMISIVO, es mejor un falso positivo que bloquear un estudio real):\n" +
+            "- Trazados de ondas cerebrales, aunque la imagen esté borrosa, arrugada, con poco contraste, con marca de agua, o sea una foto de pantalla.\n" +
+            "- Capturas de pantalla de software de EEG con canales (Fp1, Fp2, C3, C4, etc.) o montajes.\n" +
+            "- Fotografías de impresiones de EEG tomadas con celular.\n" +
+            "- Imágenes de escáner cerebral (TAC, RM, PET) con cortes anatómicos.\n" +
+            "- Mapas de calor cerebrales, topografías EEG, o gráficos neurofisiológicos.\n\n" +
+            "CRITERIOS DE RECHAZO (solo si es EVIDENTE):\n" +
+            "- Paisajes, comida, animales, objetos, memes, selfies.\n" +
+            "- Documentos de texto sin gráficos, capturas de chats o redes sociales.\n" +
+            "- Radiografías de tórax, huesos o imágenes no cerebrales.\n\n" +
+            "REGLA DE ORO: si tienes duda, ACEPTA (valido: true). Es preferible que el neurólogo descarte una imagen dudosa a que un paciente se quede sin análisis.\n\n" +
             "FORMATO DE SALIDA (JSON ESTRICTO):\n" +
             "Si es un EEG válido:\n" +
             "{\n" +
@@ -904,11 +1016,10 @@ PLAN DE TRATAMIENTO:
             '  "recomendacion": "Recomendación concisa para el médico general en triaje.",\n' +
             '  "borrador_informe": "MINISTERIO DE SALUD\\nDEPARTAMENTO DE NEUROLOGÍA\\n\\nHALLAZGOS CLÍNICOS:\\n- [hallazgo 1]\\n- [hallazgo 2]\\n\\nIMPRESIÓN DIAGNÓSTICA:\\n[diagnóstico sugerido]\\n\\nPLAN DE TRATAMIENTO:\\n- [acción 1]\\n- [acción 2]"\n' +
             "}\n\n" +
-            "El campo borrador_informe debe ser un informe médico completo en texto plano (con saltos de línea \\n), que el neurólogo pueda revisar, editar y firmar. Incluye siempre las tres secciones: HALLAZGOS CLÍNICOS, IMPRESIÓN DIAGNÓSTICA y PLAN DE TRATAMIENTO.\n\n" +
             "Si NO es un EEG válido:\n" +
             "{\n" +
             '  "valido": false,\n' +
-            '  "error": "La imagen analizada no corresponde a un trazado EEG o estudio neurofisiológico legible. Por favor, capture nuevamente la gráfica."\n' +
+            '  "error": "La imagen analizada no corresponde a un trazado EEG o estudio neurofisiológico legible."\n' +
             "}";
     }
 
