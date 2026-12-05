@@ -18,7 +18,6 @@
     --danger: #DC2626;
     --danger-soft: rgba(220, 38, 38, 0.08);
     --success: #047857;
-    --success-soft: rgba(4, 120, 87, 0.08);
 
     --font-ui: 'Inter', system-ui, sans-serif;
     --font-display: 'Space Grotesk', system-ui, sans-serif;
@@ -45,14 +44,26 @@
     --border: #1E293B;
     --danger: #F87171;
     --danger-soft: rgba(248, 113, 113, 0.12);
-    --success: #34D399;
-    --success-soft: rgba(52, 211, 153, 0.12);
     --shadow-md: 0 4px 12px -2px rgba(0,0,0,0.4);
 }
 
+/* ========================================== */
+/* RESET Y BASE                                */
+/* ========================================== */
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body { font-family: var(--font-ui); background: var(--bg-main); color: var(--text-main); height: 100vh; display: flex; flex-direction: column; overflow: hidden; transition: background-color 0.3s, color 0.3s; -webkit-font-smoothing: antialiased; }
 
+/* ========================================== */
+/* VISTAS (AUTH, SHELL, PACIENTE)             */
+/* ========================================== */
+.view { display: none; width: 100%; min-height: 100vh; }
+.view.active { display: block; }
+.view.active.full-screen-center { display: flex; }
+.view.active.full-screen-center { display: flex !important; }
+
+/* ========================================== */
+/* UTILIDADES                                  */
+/* ========================================== */
 .font-mono { font-family: var(--font-data); }
 .text-sm { font-size: 0.875rem; } .text-xs { font-size: 0.75rem; }
 .text-muted { color: var(--text-muted); } .text-accent { color: var(--accent); }
@@ -69,9 +80,13 @@ body { font-family: var(--font-ui); background: var(--bg-main); color: var(--tex
 .whitespace-pre-wrap { white-space: pre-wrap; }
 .mx-auto { margin-left: auto; margin-right: auto; } .max-w-lg { max-width: 32rem; }
 .col-span-2 { grid-column: span 2; }
+.block { display: block; }
 .bg-alt { background-color: var(--bg-alt); }
 .bg-darker { background-color: var(--bg-darker); color: #fff; }
 
+/* ========================================== */
+/* BOTONES Y FORMULARIOS                       */
+/* ========================================== */
 button { cursor: pointer; font-family: var(--font-ui); border: none; border-radius: 8px; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 500; }
 .btn-primary { background: var(--accent); color: #FFF; padding: 0.8rem 1.5rem; }
 .btn-primary:hover:not(:disabled) { background: var(--accent-hover); transform: translateY(-1px); box-shadow: var(--shadow-sm); }
@@ -89,16 +104,25 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .form-group { display: flex; flex-direction: column; gap: 0.5rem; }
 .form-group label { font-size: 0.85rem; font-weight: 600; color: var(--text-main); }
 
+/* ========================================== */
+/* BADGES CLÍNICOS                             */
+/* ========================================== */
 .status-badge { padding: 0.25rem 0.75rem; border-radius: 6px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #FFF; display: inline-flex; align-items: center; gap: 0.25rem; font-family: var(--font-data); }
 .bg-critical { background: var(--status-critical); }
 .bg-warning { background: var(--status-warning); }
 .bg-normal { background: var(--status-normal); }
 
+/* ========================================== */
+/* LAYOUTS Y PANELES                           */
+/* ========================================== */
 .panel { background: var(--bg-panel); padding: 1.5rem; border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: var(--shadow-md); display: flex; flex-direction: column; }
 .panel-title { display: flex; align-items: center; gap: 0.5rem; font-family: var(--font-display); font-size: 1.15rem; color: var(--text-main); font-weight: 600; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem; margin-bottom: 1rem; }
 .panel-header { background: var(--bg-alt); padding: 0.8rem 1rem; border-bottom: 1px solid var(--border); font-size: 0.8rem; text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em; color: var(--text-main); }
 .grid-2-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
 
+/* ========================================== */
+/* LOGO MINSAL Y FALLBACK                      */
+/* ========================================== */
 .logo-wrapper { display: flex; justify-content: center; margin-bottom: 1rem; }
 .sidebar-logo-wrapper { justify-content: flex-start; margin-bottom: 0; }
 .minsal-logo-login { max-width: 170px; object-fit: contain; }
@@ -115,6 +139,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .minsal-fallback-sm svg { width: 18px; height: 18px; }
 .minsal-fallback-sm .minsal-fallback-text strong { font-size: 0.9rem; }
 
+/* ========================================== */
+/* LOGIN REDISEÑADO                            */
+/* ========================================== */
 .full-screen-center { display: flex; justify-content: center; align-items: center; height: 100vh; background: radial-gradient(circle at 10% 10%, var(--accent-soft), transparent 40%), var(--bg-alt); padding: 1rem; }
 .auth-container { display: grid; grid-template-columns: 1.1fr 1fr; width: 100%; max-width: 1120px; height: 88vh; max-height: 760px; background: var(--bg-panel); border-radius: 24px; overflow: hidden; box-shadow: var(--shadow-lg); border: 1px solid var(--border); }
 .auth-visual { position: relative; background: #0a1930; overflow: hidden; }
@@ -133,6 +160,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .tab-btn:hover { color: var(--text-main); }
 .tab-btn.active { background: var(--bg-panel); color: var(--accent); box-shadow: var(--shadow-sm); }
 
+/* ========================================== */
+/* APP SHELL                                   */
+/* ========================================== */
 #app-shell { display: flex; height: 100vh; width: 100vw; }
 .sidebar { width: var(--sidebar-width); background: var(--bg-panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 1.5rem 1rem; z-index: 10; flex-shrink: 0; }
 .sidebar-brand { display: flex; flex-direction: column; align-items: flex-start; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); margin-bottom: 1.5rem; }
@@ -161,7 +191,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .notif-badge { position: absolute; top: -2px; right: -2px; background: var(--danger); color: #fff; font-size: 0.65rem; font-weight: 700; min-width: 18px; height: 18px; border-radius: 999px; display: flex; align-items: center; justify-content: center; padding: 0 4px; font-family: var(--font-data); box-shadow: 0 0 0 2px var(--bg-panel); animation: notifPulse 1.5s infinite; }
 @keyframes notifPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.15); } }
 
-/* DROPDOWN DE NOTIFICACIONES */
 .notif-dropdown { position: absolute; top: 50px; right: 0; width: 340px; max-height: 420px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-lg); z-index: 100; overflow: hidden; display: flex; flex-direction: column; }
 .notif-dropdown-header { display: flex; justify-content: space-between; align-items: center; padding: 0.85rem 1rem; border-bottom: 1px solid var(--border); background: var(--bg-alt); }
 .notif-dropdown-header strong { font-family: var(--font-display); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; }
@@ -171,16 +200,20 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .notif-item { padding: 0.85rem 1rem; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.2s; }
 .notif-item:hover { background: var(--bg-alt); }
 .notif-item.critical { border-left: 3px solid var(--danger); background: var(--danger-soft); }
-.notif-item .notif-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem; }
-.notif-item .notif-item-header strong { font-size: 0.8rem; }
-.notif-item .notif-item-header span { font-size: 0.7rem; color: var(--text-muted); font-family: var(--font-data); }
+.notif-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem; }
+.notif-item-header strong { font-size: 0.8rem; }
+.notif-item-header span { font-size: 0.7rem; color: var(--text-muted); font-family: var(--font-data); }
 .notif-item p { font-size: 0.78rem; color: var(--text-muted); line-height: 1.4; }
 .notif-empty { padding: 2rem 1rem; text-align: center; color: var(--text-muted); font-size: 0.85rem; }
 
 .content-area { flex: 1; padding: 2rem; overflow-y: auto; }
-.app-view { display: none; height: 100%; animation: fadeIn 0.25s ease; } .app-view.active { display: block; }
+.app-view { display: none; height: 100%; animation: fadeIn 0.25s ease; }
+.app-view.active { display: block; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
+/* ========================================== */
+/* ESCÁNER Y CÁMARA                            */
+/* ========================================== */
 .capture-zone { border: 1px dashed var(--border); padding: 1.25rem; border-radius: var(--radius-md); background: var(--bg-alt); text-align: center; }
 .scanner-box, .preview-box { position: relative; width: 100%; height: 300px; background: #000; border-radius: var(--radius-md); overflow: hidden; }
 #camera-feed, #image-preview { width: 100%; height: 100%; object-fit: cover; }
@@ -195,12 +228,18 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .btn-cancel-scan { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25); color: #fff; padding: 0.35rem 0.7rem; border-radius: 6px; font-size: 0.72rem; }
 .btn-cancel-scan:hover { background: rgba(255,255,255,0.2); }
 
+/* ========================================== */
+/* TABLAS CLÍNICAS                             */
+/* ========================================== */
 .table-container { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
 .clinical-table { border-collapse: collapse; text-align: left; width: 100%; }
 .clinical-table th { background: var(--bg-alt); padding: 0.8rem 1rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.05em; border-bottom: 1px solid var(--border); }
 .clinical-table td { padding: 1rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
 .clinical-table tr:hover { background: var(--bg-alt); }
 
+/* ========================================== */
+/* OVERLAYS Y ESTADOS                          */
+/* ========================================== */
 .overlay { position: absolute; inset: 0; background: rgba(13, 21, 36, 0.85); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 20; backdrop-filter: blur(4px); border-radius: var(--radius-lg); }
 [data-theme="light"] .overlay { background: rgba(255, 255, 255, 0.92); }
 .spin { animation: spin 1s linear infinite; }
@@ -210,6 +249,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .data-list li { margin-bottom: 0.5rem; position: relative; padding-left: 1.25rem; }
 .data-list li::before { content: "›"; position: absolute; left: 0; color: var(--accent); font-weight: bold; }
 
+/* ========================================== */
+/* PACS NEURÓLOGO                              */
+/* ========================================== */
 .pacs-grid { display: grid; grid-template-columns: 320px 1fr 380px; gap: 1rem; height: calc(100vh - 120px); }
 .scrollable { overflow-y: auto; flex: 1; }
 .worklist-item { padding: 1rem; border-bottom: 1px solid var(--border); cursor: pointer; transition: 0.2s; background: var(--bg-panel); position: relative; }
@@ -242,6 +284,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .critical-instructions-header h5 { font-family: var(--font-display); font-size: 0.9rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
 .critical-instructions-panel textarea { background: var(--bg-panel); border-color: var(--danger); }
 
+/* ========================================== */
+/* GP: PANEL DE CRÍTICOS                       */
+/* ========================================== */
 .pending-critical-panel { border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; animation: slideDown 0.35s ease; }
 .pending-critical-panel:not(.responded) { background: linear-gradient(135deg, #FEF3C7 0%, #FDE68A 100%); border: 2px solid #B7791F; color: #78350F; }
 [data-theme="dark"] .pending-critical-panel:not(.responded) { background: rgba(183, 121, 31, 0.15); border-color: #B7791F; color: #FCD34D; }
@@ -260,7 +305,25 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .critical-response-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .critical-response-actions button { font-size: 0.8rem; padding: 0.55rem 1rem; }
 
-/* Cita pendiente de asignación (Paciente) */
+/* ========================================== */
+/* VISTA PACIENTE (INDEPENDIENTE DEL SHELL)    */
+/* ========================================== */
+.patient-result-container {
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2rem 1rem;
+    background: var(--bg-main);
+    overflow-y: auto;
+}
+.patient-result-container .panel {
+    width: 100%;
+    max-width: 36rem;
+    margin-top: 2rem;
+}
+
+/* Cita pendiente de asignación */
 .cita-pendiente-box { display: flex; align-items: flex-start; gap: 0.75rem; background: var(--bg-alt); border: 1.5px solid var(--status-warning); border-radius: var(--radius-md); padding: 1rem 1.15rem; color: var(--text-main); }
 .cita-pendiente-box > i { width: 22px; height: 22px; flex-shrink: 0; color: var(--status-warning); margin-top: 2px; }
 .cita-pendiente-box strong { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; display: block; color: var(--status-warning); }
@@ -273,6 +336,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .admission-box p { font-size: 0.875rem; line-height: 1.55; }
 .admission-box p + p { margin-top: 0.5rem; }
 
+/* ========================================== */
+/* RESPONSIVE                                  */
+/* ========================================== */
 @media (max-width: 1024px) {
     .pacs-grid { grid-template-columns: 280px 1fr; grid-template-rows: 1fr auto; }
     .pacs-grid > aside:last-child { grid-column: 1 / -1; height: 420px; }
@@ -313,4 +379,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
     .scanner-box, .preview-box { height: 240px; }
     .pending-critical-panel { padding: 1rem; }
     .notif-dropdown { width: 280px; right: -60px; }
+    .patient-result-container { padding: 1rem 0.75rem; }
+    .patient-result-container .panel { margin-top: 1rem; }
 }
